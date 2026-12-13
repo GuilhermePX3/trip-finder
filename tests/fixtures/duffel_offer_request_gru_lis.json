@@ -1,0 +1,127 @@
+{
+  "data": {
+    "id": "orq_0000AxDuffelFixtureGRULIS",
+    "live_mode": false,
+    "cabin_class": "economy",
+    "created_at": "2026-12-13T00:30:00.000000Z",
+    "passengers": [
+      {"id": "pas_0000AxAdult1", "type": "adult", "age": null},
+      {"id": "pas_0000AxChild1", "type": "child", "age": 10}
+    ],
+    "slices": [
+      {"origin": {"iata_code": "GRU", "type": "airport"}, "destination": {"iata_code": "LIS", "type": "airport"}, "departure_date": "2027-03-10"},
+      {"origin": {"iata_code": "LIS", "type": "airport"}, "destination": {"iata_code": "GRU", "type": "airport"}, "departure_date": "2027-03-24"}
+    ],
+    "offers": [
+      {
+        "id": "off_0000AxOfferExpensive",
+        "live_mode": false,
+        "total_amount": "1480.30",
+        "total_currency": "USD",
+        "base_amount": "1210.00",
+        "tax_amount": "270.30",
+        "owner": {"iata_code": "TP", "name": "TAP Air Portugal"},
+        "slices": [
+          {
+            "id": "sli_0000AxOut1",
+            "origin": {"iata_code": "GRU"},
+            "destination": {"iata_code": "LIS"},
+            "duration": "PT10H15M",
+            "segments": [
+              {
+                "id": "seg_0000AxS1",
+                "origin": {"iata_code": "GRU"},
+                "destination": {"iata_code": "LIS"},
+                "departing_at": "2027-03-10T16:05:00",
+                "arriving_at": "2027-03-11T06:20:00",
+                "marketing_carrier": {"iata_code": "TP", "name": "TAP Air Portugal"},
+                "marketing_carrier_flight_number": "88",
+                "operating_carrier": {"iata_code": "TP", "name": "TAP Air Portugal"}
+              }
+            ]
+          },
+          {
+            "id": "sli_0000AxBack1",
+            "origin": {"iata_code": "LIS"},
+            "destination": {"iata_code": "GRU"},
+            "duration": "PT10H40M",
+            "segments": [
+              {
+                "id": "seg_0000AxS2",
+                "origin": {"iata_code": "LIS"},
+                "destination": {"iata_code": "GRU"},
+                "departing_at": "2027-03-24T23:30:00",
+                "arriving_at": "2027-03-25T06:10:00",
+                "marketing_carrier": {"iata_code": "TP", "name": "TAP Air Portugal"},
+                "marketing_carrier_flight_number": "87"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "off_0000AxOfferCheap",
+        "live_mode": false,
+        "total_amount": "1150.00",
+        "total_currency": "USD",
+        "owner": {"iata_code": "IB", "name": "Iberia"},
+        "slices": [
+          {
+            "id": "sli_0000AxOut2",
+            "origin": {"iata_code": "GRU"},
+            "destination": {"iata_code": "LIS"},
+            "duration": "P1DT1H5M",
+            "segments": [
+              {
+                "origin": {"iata_code": "GRU"},
+                "destination": {"iata_code": "MAD"},
+                "departing_at": "2027-03-10T18:00:00",
+                "arriving_at": "2027-03-11T08:30:00",
+                "marketing_carrier": {"iata_code": "IB", "name": "Iberia"},
+                "marketing_carrier_flight_number": "6826"
+              },
+              {
+                "origin": {"iata_code": "MAD"},
+                "destination": {"iata_code": "LIS"},
+                "departing_at": "2027-03-11T14:00:00",
+                "arriving_at": "2027-03-11T14:05:00",
+                "marketing_carrier": {"iata_code": "IB", "name": "Iberia"},
+                "marketing_carrier_flight_number": "3110"
+              }
+            ]
+          },
+          {
+            "id": "sli_0000AxBack2",
+            "origin": {"iata_code": "LIS"},
+            "destination": {"iata_code": "GRU"},
+            "duration": null,
+            "segments": [
+              {
+                "origin": {"iata_code": "LIS"},
+                "destination": {"iata_code": "MAD"},
+                "departing_at": "2027-03-24T07:00:00",
+                "arriving_at": "2027-03-24T09:15:00",
+                "marketing_carrier": {"iata_code": "IB", "name": "Iberia"},
+                "marketing_carrier_flight_number": "3101"
+              },
+              {
+                "origin": {"iata_code": "MAD"},
+                "destination": {"iata_code": "GRU"},
+                "departing_at": "2027-03-24T12:00:00",
+                "arriving_at": "2027-03-24T19:50:00",
+                "marketing_carrier": {"iata_code": "IB", "name": "Iberia"},
+                "marketing_carrier_flight_number": "6827"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "off_0000AxOfferBroken",
+        "total_amount": "999.00",
+        "total_currency": "USD",
+        "slices": []
+      }
+    ]
+  }
+}

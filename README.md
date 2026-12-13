@@ -1,0 +1,242 @@
+# trip-finder
+
+Busca de passagens aéreas mais baratas, pela linha de comando ou por um servidor MCP que
+qualquer sessão do Claude pode usar para planejar viagens.
+
+A ferramenta só pesquisa. Ela não reserva, não compra e não envia alertas.
+
+- Ida ou ida e volta.
+- Datas fixas ou intervalo flexível (o dia mais barato).
+- Vários destinos na mesma busca.
+- Filtros: escalas, preço máximo, passageiros (adultos, crianças, bebês) e cabine.
+- Preços em BRL, do mais barato para o mais caro.
+- Cache em SQLite para consultas repetidas.
+- Provedores plugáveis: `mock` (padrão, sem chave) e `duffel` (dados reais).
+
+## Instalação
+
+É preciso ter Python 3.11 ou mais recente.
+
+```bash
+git clone https://github.com/GuilhermePX3/trip-finder.git
+cd trip-finder
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -e .
+cp .env.example .env             # opcional: só é necessário para mudar a configuração
+```
+
+A instalação cria 2 comandos: `trip-finder` (CLI) e `trip-finder-mcp` (servidor MCP).
+
+## Uso da CLI
+
+Sem configuração, a ferramenta usa o provedor `mock`. Os preços dele são **simulados**, e a
+CLI mostra um aviso. Para preços reais, configure a Duffel (veja abaixo).
+
+Datas: `AAAA-MM-DD` ou `DD/MM/AAAA`. Aeroportos: código IATA de 3 letras (GRU, GIG, LIS).
+
+### Datas fixas
+
+```bash
+# Só ida
+trip-finder search GRU LIS --depart 2027-03-10
+
+# Ida e volta, 2 adultos e 1 criança, no máximo 1 escala, até R$ 15.000
+trip-finder search GRU LIS --depart 2027-03-10 --return 2027-03-24 \
+  --adults 2 --children 1 --max-stops 1 --max-price 15000
+```
+
+### Dia mais barato num intervalo
+
+```bash
+# Ida em qualquer dia de abril, só ida
+trip-finder dates GRU REC --from 2027-04-01 --to 2027-04-30
+
+# Ida em abril e volta 7 dias depois
+trip-finder dates GRU REC --from 2027-04-01 --to 2027-04-30 --trip-days 7
+
+# Ida em abril, viagem de 5 a 8 dias (testa todas as durações)
+trip-finder dates GRU REC --from 2027-04-01 --to 2027-04-10 --trip-days 5 --trip-days-max 8
+```
+
+### Vários destinos
+
+```bash
+trip-finder compare GRU LIS,MAD,CDG,MIA,EZE --from 2027-05-01 --to 2027-05-07 --trip-days 10
+```
+
+### Outras opções
+
+| Opção | Efeito |
+|---|---|
+| `--adults`, `--children`, `--infants` | Passageiros. Crianças: 2 a 11 anos. Bebês: de colo. Máximo: 9. |
+| `--cabin` | `economy`, `premium_economy`, `business` ou `first`. |
+| `--max-stops` | Máximo de escalas. `0` = só voos diretos. |
+| `--max-price` | Preço total máximo, na moeda de exibição (padrão BRL). |
+| `--provider` | `mock` ou `duffel`. Substitui `TRIP_FINDER_PROVIDER`. |
+| `--no-cache` | Consulta o provedor e não usa o cache. |
+| `--json` | Saída em JSON, em vez da tabela. |
+| `--limit` | Quantas linhas mostrar (`search` e `dates`). |
+
+Limites: o intervalo de ida tem no máximo 62 dias, e cada comando faz no máximo 150
+consultas ao provedor.
+
+Cache: `trip-finder cache clear` apaga tudo; `trip-finder cache purge` apaga só os
+registros expirados.
+
+## Provedor Duffel (preços reais)
+
+### Por que a Duffel
+
+Situação em dezembro de 2026:
+
+- **Amadeus Self-Service:** fechou em 17/07/2026. As chaves self-service foram desativadas,
+  e só o plano Enterprise (com contrato) continua.
+- **Kiwi.com (Tequila):** desde 2024, parceiros novos só entram por convite.
+- **Duffel:** aceita cadastro sem contrato e tem um modo de teste grátis. Por isso, a
+  Duffel é o provedor real desta ferramenta.
+
+### Cadastro e chave
+
+1. Crie uma conta em <https://app.duffel.com>.
+2. No painel, ligue o modo de teste (**Test mode**).
+3. Abra **Developers → Access tokens** e crie um token. O token de teste começa com
+   `duffel_test_`.
+4. Coloque o token no `.env`:
+
+   ```bash
+   TRIP_FINDER_PROVIDER=duffel
+   DUFFEL_ACCESS_TOKEN=duffel_test_...
+   ```
+
+5. Teste: `trip-finder search GRU LIS --depart 2027-03-10`
+
+Atenção:
+
+- **No modo de teste, os voos não são reais.** A Duffel só devolve ofertas da companhia
+  fictícia "Duffel Airways", e os preços e horários também não são reais. O modo de teste
+  serve para conferir a integração.
+- **Para preços reais, é preciso um token de produção** (`duffel_live_...`). A Duffel
+  pede a verificação da conta antes de liberar o modo de produção. Confira as condições e
+  os limites de busca atuais em <https://duffel.com/pricing>.
+- A Duffel devolve os preços na moeda da oferta (por exemplo, USD ou EUR). A ferramenta
+  converte para BRL com uma tabela local de cotações aproximadas. Para valores atuais,
+  defina `TRIP_FINDER_FX_RATES` (por exemplo, `USD=5.40,EUR=5.85`). Na saída JSON, o
+  preço original aparece em `original_price` e `original_currency`.
+- Cada data de um intervalo é 1 busca na Duffel. Um mês inteiro com ida e volta é cerca de
+  30 buscas. O cache evita repetir buscas iguais dentro do prazo de validade.
+
+## Configuração
+
+Variáveis de ambiente (ou arquivo `.env` na pasta onde o comando roda):
+
+| Variável | Padrão | Efeito |
+|---|---|---|
+| `TRIP_FINDER_PROVIDER` | `mock` | Provedor: `mock` ou `duffel`. |
+| `DUFFEL_ACCESS_TOKEN` | (vazio) | Token da Duffel. |
+| `TRIP_FINDER_CURRENCY` | `BRL` | Moeda de exibição. |
+| `TRIP_FINDER_FX_RATES` | (tabela interna) | Cotações: quantos BRL vale 1 unidade de cada moeda. |
+| `TRIP_FINDER_CACHE_PATH` | `~/.cache/trip-finder/cache.sqlite3` | Arquivo do cache. |
+| `TRIP_FINDER_CACHE_TTL` | `3600` | Validade do cache, em segundos. `0` desliga o cache. |
+| `TRIP_FINDER_MAX_WORKERS` | `4` | Buscas em paralelo nos intervalos de datas. |
+
+## Servidor MCP
+
+O comando `trip-finder-mcp` inicia um servidor MCP por stdio (SDK oficial `mcp`, versão
+2.x). Ele tem 3 ferramentas, todas com saída JSON:
+
+| Ferramenta | O que faz |
+|---|---|
+| `search_flights` | Datas fixas, só ida ou ida e volta. |
+| `cheapest_dates` | Dia mais barato num intervalo de ida. `trip_days` define a volta. |
+| `compare_destinations` | O destino mais barato de uma lista, no mesmo intervalo. |
+
+Use o caminho completo do comando. Para ver o caminho, rode `which trip-finder-mcp`
+(Windows: `where trip-finder-mcp`) com o ambiente virtual ativo.
+
+O servidor pode iniciar em qualquer pasta. Por isso, passe a configuração por variáveis de
+ambiente na configuração do cliente, e não pelo `.env`.
+
+### Claude Code
+
+```bash
+# Com o mock (sem chave), para todos os seus projetos:
+claude mcp add --scope user trip-finder -- /caminho/para/trip-finder/.venv/bin/trip-finder-mcp
+
+# Com a Duffel:
+claude mcp add --scope user trip-finder \
+  -e TRIP_FINDER_PROVIDER=duffel \
+  -e DUFFEL_ACCESS_TOKEN=duffel_test_... \
+  -- /caminho/para/trip-finder/.venv/bin/trip-finder-mcp
+```
+
+Confira com `claude mcp list`. Numa sessão, `/mcp` mostra o servidor e as ferramentas.
+Exemplo de pedido: "Qual é o dia mais barato para ir de GRU a Lisboa em março de 2027,
+voltando 10 dias depois?"
+
+### Claude Desktop
+
+Abra **Settings → Developer → Edit Config**. O arquivo é:
+
+- macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- Windows: `%APPDATA%\Claude\claude_desktop_config.json`
+
+Adicione o servidor:
+
+```json
+{
+  "mcpServers": {
+    "trip-finder": {
+      "command": "/caminho/para/trip-finder/.venv/bin/trip-finder-mcp",
+      "env": {
+        "TRIP_FINDER_PROVIDER": "duffel",
+        "DUFFEL_ACCESS_TOKEN": "duffel_test_..."
+      }
+    }
+  }
+}
+```
+
+No Windows, o comando fica em `C:\\caminho\\para\\trip-finder\\.venv\\Scripts\\trip-finder-mcp.exe`.
+Para usar o mock, remova o bloco `env`. Reinicie o Claude Desktop depois de salvar.
+
+## Desenvolvimento
+
+```bash
+pip install -e ".[dev]"
+pytest            # testes com o mock e com respostas gravadas da Duffel
+ruff check .      # lint
+ruff format .     # formatação
+```
+
+Os testes não acessam a rede. Os testes da Duffel usam `httpx.MockTransport` e a fixture
+`tests/fixtures/duffel_offer_request_gru_lis.json`. Essa fixture segue o formato da
+documentação da API da Duffel, mas não veio de uma chamada real. Para gravar uma resposta
+real, use:
+
+```bash
+DUFFEL_ACCESS_TOKEN=duffel_test_... python scripts/record_duffel_fixture.py GRU LIS 2027-03-10
+```
+
+### Novo provedor
+
+1. Crie `src/trip_finder/providers/<nome>.py` com uma classe que tenha `name`,
+   `search(query) -> list[Offer]` e `close()` (veja `providers/base.py`).
+2. Registre a classe em `providers/registry.py`.
+
+O provedor devolve as ofertas na moeda dele. O serviço converte a moeda, filtra, ordena e
+guarda no cache.
+
+### Estrutura
+
+```
+src/trip_finder/
+  models.py       dados: busca, passageiros, oferta, trecho, segmento
+  service.py      cache, conversão, filtros, ordenação, intervalos de datas
+  cache.py        cache SQLite
+  fx.py           conversão de moeda
+  airports.py     tabela de aeroportos (mock e nomes de cidades)
+  cli.py          CLI trip-finder
+  mcp_server.py   servidor MCP trip-finder-mcp
+  providers/      base, registro, mock e duffel
+```

@@ -12,7 +12,15 @@ from dotenv import find_dotenv, load_dotenv
 
 from .cache import OfferCache, default_cache_path
 from .fx import CurrencyConverter, parse_rates
-from .models import Cabin, Offer, Passengers, SearchError, SearchQuery
+from .models import (
+    Cabin,
+    DatePrice,
+    Offer,
+    Passengers,
+    PriceInsights,
+    SearchError,
+    SearchQuery,
+)
 from .providers import Provider, create_provider
 
 MAX_DATE_SPAN_DAYS = 62
@@ -139,6 +147,7 @@ class FlightService:
         self.converter = converter or CurrencyConverter()
         self.currency = currency.upper()
         self.max_workers = max(1, max_workers)
+        self._insights: dict[str, PriceInsights | None] = {}
 
     @classmethod
     def from_env(cls, provider_name: str | None = None, use_cache: bool = True) -> FlightService:
@@ -162,15 +171,81 @@ class FlightService:
             self.cache.close()
 
     # Busca simples ---------------------------------------------------------------------
+    @property
+    def has_insights(self) -> bool:
+        return hasattr(self.provider, "search_with_insights")
+
+    @property
+    def has_calendar(self) -> bool:
+        return hasattr(self.provider, "date_prices")
+
+    def _fetch(self, query: SearchQuery) -> list[Offer]:
+        """Consulta o provedor e guarda no cache as ofertas e, se houver, a leitura de preço."""
+        if self.has_insights:
+            offers, insights = self.provider.search_with_insights(query)  # type: ignore[attr-defined]
+            key = OfferCache.make_key(self.provider.name, query)[0]
+            self._insights[key] = insights
+            if self.cache:
+                self.cache.set_json(
+                    "insights",
+                    self.provider.name,
+                    query.cache_key(),
+                    insights.to_dict() if insights else None,
+                )
+        else:
+            offers = self.provider.search(query)
+        if self.cache:
+            self.cache.set(self.provider.name, query, offers)
+        return offers
+
     def _raw_offers(self, query: SearchQuery) -> tuple[list[Offer], bool]:
         if self.cache:
             cached = self.cache.get(self.provider.name, query)
             if cached is not None:
                 return cached, True
-        offers = self.provider.search(query)
-        if self.cache:
-            self.cache.set(self.provider.name, query, offers)
-        return offers, False
+        return self._fetch(query), False
+
+    def price_insights(self, query: SearchQuery) -> PriceInsights | None:
+        """Leitura de preço do provedor (nível e faixa típica), na moeda de exibição.
+
+        Devolve None quando o provedor não tem esse dado. Usa o cache quando pode.
+        """
+        if not self.has_insights:
+            return None
+        key = OfferCache.make_key(self.provider.name, query)[0]
+        if key in self._insights:
+            insights = self._insights[key]
+        else:
+            cached = (
+                self.cache.get_json("insights", self.provider.name, query.cache_key())
+                if self.cache
+                else None
+            )
+            if cached is not None or (
+                self.cache and self.cache.get(self.provider.name, query) is not None
+            ):
+                insights = PriceInsights.from_dict(cached) if cached else None
+            else:
+                self._fetch(query)
+                insights = self._insights.get(key)
+        return self._convert_insights(insights) if insights else None
+
+    def _convert_insights(self, insights: PriceInsights) -> PriceInsights:
+        if insights.currency == self.currency:
+            return insights
+
+        def conv(value: float | None) -> float | None:
+            if value is None:
+                return None
+            return round(self.converter.convert(value, insights.currency, self.currency), 2)
+
+        return PriceInsights(
+            currency=self.currency,
+            lowest_price=conv(insights.lowest_price),
+            price_level=insights.price_level,
+            typical_low=conv(insights.typical_low),
+            typical_high=conv(insights.typical_high),
+        )
 
     def search(self, query: SearchQuery, max_price: float | None = None) -> SearchResult:
         raw, from_cache = self._raw_offers(query)
@@ -216,6 +291,87 @@ class FlightService:
             options = list(pool.map(run, queries))
         options.sort(key=_price_key)
         return options
+
+    # Curva de preços -------------------------------------------------------------------
+    def price_curve(
+        self,
+        origin: str,
+        destination: str,
+        depart_from: date,
+        depart_to: date | None = None,
+        *,
+        trip_days: int | None = None,
+        passengers: Passengers | None = None,
+        cabin: Cabin = Cabin.ECONOMY,
+        max_stops: int | None = None,
+    ) -> list[DatePrice]:
+        """O menor preço de cada dia de ida no intervalo, ordenado por data.
+
+        Com um provedor de calendário (SerpApi), é 1 chamada para o intervalo todo. Sem
+        calendário, faz 1 busca por dia, como `cheapest_dates`.
+        """
+        depart_to = depart_to or depart_from
+        date_pairs(depart_from, depart_to, trip_days)  # Valida o intervalo.
+        passengers = passengers or Passengers()
+        probe = SearchQuery(origin, destination, depart_from)  # Valida os aeroportos.
+        origin, destination = probe.origin, probe.destination
+        if not self.has_calendar:
+            options = self.cheapest_dates(
+                origin,
+                destination,
+                depart_from,
+                depart_to,
+                trip_days=trip_days,
+                passengers=passengers,
+                cabin=cabin,
+                max_stops=max_stops,
+            )
+            curve = [
+                DatePrice(
+                    o.departure_date,
+                    o.return_date,
+                    o.cheapest.price,
+                    o.cheapest.currency,
+                    o.cheapest,
+                )
+                for o in options
+                if o.cheapest
+            ]
+            return sorted(curve, key=lambda p: p.departure_date)
+
+        params = {
+            "origin": origin,
+            "destination": destination,
+            "from": depart_from.isoformat(),
+            "to": depart_to.isoformat(),
+            "trip_days": trip_days,
+            "passengers": [passengers.adults, passengers.children, passengers.infants],
+            "cabin": Cabin(cabin).value,
+            "max_stops": max_stops,
+        }
+        cached = self.cache.get_json("calendar", self.provider.name, params) if self.cache else None
+        if cached is not None:
+            raw = [DatePrice.from_dict(item) for item in cached]
+        else:
+            raw = self.provider.date_prices(  # type: ignore[attr-defined]
+                origin,
+                destination,
+                depart_from,
+                depart_to,
+                trip_days=trip_days,
+                passengers=passengers,
+                cabin=Cabin(cabin),
+                max_stops=max_stops,
+            )
+            if self.cache:
+                self.cache.set_json(
+                    "calendar", self.provider.name, params, [p.to_dict() for p in raw]
+                )
+        curve = []
+        for p in raw:
+            price = self.converter.convert(p.price, p.currency, self.currency)
+            curve.append(DatePrice(p.departure_date, p.return_date, round(price, 2), self.currency))
+        return sorted(curve, key=lambda p: p.departure_date)
 
     # Vários destinos -------------------------------------------------------------------
     def compare_destinations(

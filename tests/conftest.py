@@ -25,6 +25,12 @@ def _isolated_env(monkeypatch, tmp_path):
         "TRIP_FINDER_CURRENCY",
         "TRIP_FINDER_CACHE_TTL",
         "TRIP_FINDER_MAX_WORKERS",
+        "SERPAPI_API_KEY",
+        "TRIP_FINDER_SERPAPI_GL",
+        "TRIP_FINDER_SERPAPI_HL",
+        "TRIP_FINDER_AWARD_PROVIDER",
+        "SEATS_AERO_API_KEY",
+        "TRIP_FINDER_MILHEIRO",
     ):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("TRIP_FINDER_CACHE_PATH", str(tmp_path / "cache.sqlite3"))
@@ -34,6 +40,21 @@ def _isolated_env(monkeypatch, tmp_path):
 @pytest.fixture
 def duffel_payload() -> dict:
     return json.loads((FIXTURES / "duffel_offer_request_gru_lis.json").read_text())
+
+
+@pytest.fixture
+def serpapi_payload() -> dict:
+    return json.loads((FIXTURES / "serpapi_google_flights_gru_rec.json").read_text())
+
+
+@pytest.fixture
+def serpapi_calendar_payload() -> dict:
+    return json.loads((FIXTURES / "serpapi_calendar_gru_rec.json").read_text())
+
+
+@pytest.fixture
+def seats_aero_pages() -> list[dict]:
+    return json.loads((FIXTURES / "seats_aero_search_gru_rec.json").read_text())["pages"]
 
 
 class CountingProvider:

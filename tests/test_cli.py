@@ -101,3 +101,54 @@ def test_cache_clear_works_without_provider_token(monkeypatch, capsys):
     monkeypatch.setenv("TRIP_FINDER_PROVIDER", "duffel")
     assert main(["cache", "purge"]) == 0
     assert "0 registro" in capsys.readouterr().out
+
+
+def test_providers_lists_both_kinds(capsys):
+    assert main(["providers"]) == 0
+    out = capsys.readouterr().out
+    assert "serpapi" in out
+    assert "seats_aero" in out
+
+
+def test_miles_value_json(capsys):
+    args = ["miles-value", "--miles", "30000", "--taxes", "45", "--cash", "1100"]
+    assert main([*args, "--program", "azul", "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["effective_cost_brl"] == 525
+    assert data["verdict"] == "milhas compensam"
+
+
+def test_miles_value_table_and_error(capsys):
+    assert main(["miles-value", "--miles", "30000", "--cash", "1100"]) == 0
+    assert "milhas compensam" in capsys.readouterr().out
+    assert main(["miles-value", "--miles", "0", "--cash", "1100"]) == 2
+
+
+def test_awards_json(capsys):
+    args = ["awards", "GRU", "REC", "--from", "2027-03-01", "--to", "2027-03-10", "--json"]
+    assert main(args) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["award_provider"] == "mock"
+    assert data["awards"]
+    assert "valuation" in data["awards"][0]
+
+
+def test_awards_table(capsys):
+    assert main(["awards", "GRU", "REC", "--from", "2027-03-01", "--to", "2027-03-10"]) == 0
+    assert "R$/milheiro" in capsys.readouterr().out
+
+
+def test_deals_json_and_table(capsys):
+    args = ["deals", "GRU", "REC,SSA", "--from", "2027-03-01", "--to", "2027-03-10", "--miles"]
+    assert main([*args, "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert {s["destination"] for s in data["cash"]} == {"REC", "SSA"}
+    assert len(data["miles"]) == 2
+    assert main(args) == 0
+    assert capsys.readouterr().out
+
+
+def test_awards_with_seats_aero_without_key(capsys):
+    args = ["awards", "GRU", "REC", "--from", "2027-03-01", "--award-provider", "seats_aero"]
+    assert main(args) == 2
+    assert "SEATS_AERO_API_KEY" in capsys.readouterr().err

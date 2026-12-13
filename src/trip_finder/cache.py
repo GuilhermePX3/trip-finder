@@ -12,6 +12,7 @@ import sqlite3
 import threading
 import time
 from pathlib import Path
+from typing import Any
 
 from .models import Offer, SearchQuery
 
@@ -22,7 +23,14 @@ CREATE TABLE IF NOT EXISTS offers_cache (
     query TEXT NOT NULL,
     offers TEXT NOT NULL,
     created_at REAL NOT NULL
-)
+);
+CREATE TABLE IF NOT EXISTS json_cache (
+    key TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    created_at REAL NOT NULL
+);
 """
 
 
@@ -39,7 +47,7 @@ class OfferCache:
         self._lock = threading.Lock()
         self._conn = sqlite3.connect(str(path), check_same_thread=False)
         with self._lock:
-            self._conn.execute(_SCHEMA)
+            self._conn.executescript(_SCHEMA)
             self._conn.commit()
 
     @staticmethod
@@ -76,16 +84,50 @@ class OfferCache:
             )
             self._conn.commit()
 
+    # Outros dados em JSON (leitura de preço, calendário, milhas) ------------------------
+    @staticmethod
+    def _json_key(kind: str, provider: str, params: dict[str, Any]) -> str:
+        text = json.dumps(params, sort_keys=True, default=str)
+        return hashlib.sha256(f"{kind}|{provider}|{text}".encode()).hexdigest()
+
+    def get_json(self, kind: str, provider: str, params: dict[str, Any]) -> Any | None:
+        if not self.enabled:
+            return None
+        key = self._json_key(kind, provider, params)
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT payload, created_at FROM json_cache WHERE key = ?", (key,)
+            ).fetchone()
+        if row is None or time.time() - row[1] > self.ttl:
+            return None
+        return json.loads(row[0])
+
+    def set_json(self, kind: str, provider: str, params: dict[str, Any], payload: Any) -> None:
+        if not self.enabled:
+            return
+        key = self._json_key(kind, provider, params)
+        with self._lock:
+            self._conn.execute(
+                "INSERT OR REPLACE INTO json_cache VALUES (?, ?, ?, ?, ?)",
+                (key, kind, provider, json.dumps(payload), time.time()),
+            )
+            self._conn.commit()
+
     def clear(self) -> int:
         with self._lock:
             count = self._conn.execute("DELETE FROM offers_cache").rowcount
+            count += self._conn.execute("DELETE FROM json_cache").rowcount
             self._conn.commit()
         return count
 
     def purge_expired(self) -> int:
+        limit = time.time() - self.ttl
         with self._lock:
             count = self._conn.execute(
-                "DELETE FROM offers_cache WHERE created_at < ?", (time.time() - self.ttl,)
+                "DELETE FROM offers_cache WHERE created_at < ?", (limit,)
+            ).rowcount
+            count += self._conn.execute(
+                "DELETE FROM json_cache WHERE created_at < ?", (limit,)
             ).rowcount
             self._conn.commit()
         return count

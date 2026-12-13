@@ -27,7 +27,28 @@ def _duffel() -> Provider:
     return DuffelProvider(token)
 
 
-_FACTORIES: dict[str, Callable[[], Provider]] = {"mock": _mock, "duffel": _duffel}
+def _serpapi() -> Provider:
+    from .serpapi import SerpApiProvider
+
+    key = os.environ.get("SERPAPI_API_KEY", "").strip()
+    if not key:
+        raise SearchError(
+            "O provedor serpapi precisa de SERPAPI_API_KEY. Veja o README (seção Google "
+            "Flights pela SerpApi) ou use --provider mock."
+        )
+    return SerpApiProvider(
+        key,
+        currency=os.environ.get("TRIP_FINDER_CURRENCY", "BRL"),
+        gl=os.environ.get("TRIP_FINDER_SERPAPI_GL", "br").strip() or "br",
+        hl=os.environ.get("TRIP_FINDER_SERPAPI_HL", "").strip() or None,
+    )
+
+
+_FACTORIES: dict[str, Callable[[], Provider]] = {
+    "mock": _mock,
+    "duffel": _duffel,
+    "serpapi": _serpapi,
+}
 
 
 def available_providers() -> list[str]:

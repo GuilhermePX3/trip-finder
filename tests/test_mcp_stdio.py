@@ -23,6 +23,6 @@ def test_stdio_server_answers(tmp_path):
             return tools, result
 
     tools, result = anyio.run(run)
-    assert len(tools.tools) == 3
+    assert len(tools.tools) == 6
     assert not result.is_error
     assert result.structured_content["offers"]

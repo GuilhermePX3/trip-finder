@@ -1,0 +1,104 @@
+{
+  "_comment": "Resposta sintética no formato documentado em https://serpapi.com/google-flights-calendar-api (dez/2026). Não veio de uma chamada real.",
+  "search_metadata": {
+    "id": "fixture",
+    "status": "Success"
+  },
+  "search_parameters": {
+    "engine": "google_flights_calendar",
+    "departure_id": "GRU",
+    "arrival_id": "REC",
+    "type": "1",
+    "round_trip_days": "7"
+  },
+  "prices": [
+    {
+      "outbound_date": "2027-03-01",
+      "return_date": "2027-03-08",
+      "price": 1200,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-03-02",
+      "return_date": "2027-03-09",
+      "price": 1180,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-03-03",
+      "return_date": "2027-03-10",
+      "price": 1150,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-03-04",
+      "return_date": "2027-03-11",
+      "price": 1300,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-03-05",
+      "return_date": "2027-03-12",
+      "price": 1420,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-03-06",
+      "return_date": "2027-03-13",
+      "price": 1100,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-03-07",
+      "return_date": "2027-03-14",
+      "price": 1050,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-03-08",
+      "return_date": "2027-03-15",
+      "price": 1210,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-03-09",
+      "return_date": "2027-03-16",
+      "price": 820,
+      "low_price": true
+    },
+    {
+      "outbound_date": "2027-03-10",
+      "return_date": "2027-03-17",
+      "price": 1190,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-03-11",
+      "return_date": "2027-03-18",
+      "price": 1230,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-03-12",
+      "return_date": "2027-03-19",
+      "price": 1500,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-03-13",
+      "return_date": "2027-03-20",
+      "price": 1380,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-03-14",
+      "return_date": "2027-03-21",
+      "price": 1160,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-03-20",
+      "price": 999
+    }
+  ]
+}

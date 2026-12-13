@@ -1,0 +1,104 @@
+{
+  "_comment": "Resposta sintética no formato documentado em https://serpapi.com/google-flights-api (dez/2026). Não veio de uma chamada real.",
+  "search_metadata": {
+    "id": "fixture",
+    "status": "Success",
+    "google_flights_url": "https://www.google.com/travel/flights?hl=pt-BR&gl=br&curr=BRL&tfs=fixture"
+  },
+  "search_parameters": {
+    "engine": "google_flights",
+    "departure_id": "GRU",
+    "arrival_id": "REC",
+    "outbound_date": "2027-03-10",
+    "return_date": "2027-03-17",
+    "currency": "BRL"
+  },
+  "best_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {"name": "Aeroporto Internacional de Guarulhos", "id": "GRU", "time": "2027-03-10 06:15"},
+          "arrival_airport": {"name": "Aeroporto Internacional do Recife", "id": "REC", "time": "2027-03-10 09:20"},
+          "duration": 185,
+          "airplane": "Airbus A320",
+          "airline": "LATAM",
+          "travel_class": "Econômica",
+          "flight_number": "LA 3302",
+          "extensions": ["Espaço médio para as pernas (76 cm)"]
+        }
+      ],
+      "total_duration": 185,
+      "carbon_emissions": {"this_flight": 151000, "typical_for_this_route": 160000, "difference_percent": -6},
+      "price": 1189,
+      "type": "Round trip",
+      "departure_token": "tok-latam-direct"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {"name": "Aeroporto Internacional de Guarulhos", "id": "GRU", "time": "2027-03-10 10:05"},
+          "arrival_airport": {"name": "Aeroporto Internacional de Brasília", "id": "BSB", "time": "2027-03-10 11:45"},
+          "duration": 100,
+          "airline": "GOL",
+          "flight_number": "G3 1410"
+        },
+        {
+          "departure_airport": {"name": "Aeroporto Internacional de Brasília", "id": "BSB", "time": "2027-03-10 13:00"},
+          "arrival_airport": {"name": "Aeroporto Internacional do Recife", "id": "REC", "time": "2027-03-10 15:30"},
+          "duration": 150,
+          "airline": "GOL",
+          "flight_number": "G3 1785"
+        }
+      ],
+      "layovers": [{"duration": 75, "name": "Aeroporto Internacional de Brasília", "id": "BSB"}],
+      "total_duration": 325,
+      "price": 998,
+      "type": "Round trip",
+      "departure_token": "tok-gol-bsb"
+    }
+  ],
+  "other_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {"name": "Aeroporto Internacional de Guarulhos", "id": "GRU", "time": "2027-03-10 21:40"},
+          "arrival_airport": {"name": "Aeroporto de Confins", "id": "CNF", "time": "2027-03-10 22:50"},
+          "duration": 70,
+          "airline": "Azul",
+          "flight_number": "AD 4520"
+        },
+        {
+          "departure_airport": {"name": "Aeroporto de Confins", "id": "CNF", "time": "2027-03-11 06:10"},
+          "arrival_airport": {"name": "Aeroporto Internacional do Recife", "id": "REC", "time": "2027-03-11 08:45"},
+          "duration": 155,
+          "airline": "Azul",
+          "flight_number": "AD 4012"
+        }
+      ],
+      "layovers": [{"duration": 440, "name": "Aeroporto de Confins", "id": "CNF", "overnight": true}],
+      "price": 1450,
+      "type": "Round trip",
+      "departure_token": "tok-azul-cnf"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {"name": "Aeroporto Internacional de Guarulhos", "id": "GRU", "time": "2027-03-10 14:00"},
+          "arrival_airport": {"name": "Aeroporto Internacional do Recife", "id": "REC", "time": "2027-03-10 17:05"},
+          "duration": 185,
+          "airline": "LATAM",
+          "flight_number": "LA 3310"
+        }
+      ],
+      "total_duration": 185,
+      "type": "Round trip",
+      "departure_token": "tok-sem-preco"
+    }
+  ],
+  "price_insights": {
+    "lowest_price": 998,
+    "price_level": "low",
+    "typical_price_range": [1150, 1700],
+    "price_history": [[1797465600, 1320], [1797552000, 1250]]
+  }
+}

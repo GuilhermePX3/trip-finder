@@ -178,6 +178,8 @@ class Offer:
     legs: tuple[Leg, ...]
     original_price: float | None = None
     original_currency: str | None = None
+    link: str | None = None
+    note: str | None = None
 
     @property
     def max_stops(self) -> int:
@@ -201,6 +203,10 @@ class Offer:
         if self.original_currency and self.original_currency != self.currency:
             data["original_price"] = self.original_price
             data["original_currency"] = self.original_currency
+        if self.link:
+            data["link"] = self.link
+        if self.note:
+            data["note"] = self.note
         return data
 
     @classmethod
@@ -214,6 +220,70 @@ class Offer:
             legs=tuple(Leg.from_dict(leg) for leg in data["legs"]),
             original_price=data.get("original_price"),
             original_currency=data.get("original_currency"),
+            link=data.get("link"),
+            note=data.get("note"),
+        )
+
+
+@dataclass(frozen=True)
+class DatePrice:
+    """O menor preço de uma data (ida e, opcional, volta), sem os detalhes do voo."""
+
+    departure_date: date
+    return_date: date | None
+    price: float
+    currency: str
+    offer: Offer | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "departure_date": self.departure_date.isoformat(),
+            "return_date": self.return_date.isoformat() if self.return_date else None,
+            "price": round(self.price, 2),
+            "currency": self.currency,
+            "cheapest": self.offer.to_dict() if self.offer else None,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> DatePrice:
+        return cls(
+            departure_date=date.fromisoformat(data["departure_date"]),
+            return_date=date.fromisoformat(data["return_date"])
+            if data.get("return_date")
+            else None,
+            price=float(data["price"]),
+            currency=data["currency"],
+            offer=Offer.from_dict(data["cheapest"]) if data.get("cheapest") else None,
+        )
+
+
+@dataclass(frozen=True)
+class PriceInsights:
+    """Leitura de preço do Google Flights para uma busca: nível e faixa típica da rota."""
+
+    currency: str
+    lowest_price: float | None = None
+    price_level: str | None = None  # "low", "typical" ou "high"
+    typical_low: float | None = None
+    typical_high: float | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "currency": self.currency,
+            "lowest_price": self.lowest_price,
+            "price_level": self.price_level,
+            "typical_low": self.typical_low,
+            "typical_high": self.typical_high,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> PriceInsights:
+        return cls(
+            currency=data["currency"],
+            lowest_price=data.get("lowest_price"),
+            price_level=data.get("price_level"),
+            typical_low=data.get("typical_low"),
+            typical_high=data.get("typical_high"),
         )
 
 

@@ -1,0 +1,76 @@
+name: Release
+
+# Roda quando uma tag vX.Y.Z é enviada. Testa, gera o wheel e o sdist, confere a instalação
+# e publica uma GitHub Release com os 2 arquivos. Não publica no PyPI.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Conferir a versão da tag
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          VERSION="$(python -c 'import re,pathlib;print(re.search(r"__version__ = \"(.+?)\"",pathlib.Path("src/trip_finder/__init__.py").read_text()).group(1))')"
+          echo "tag=$TAG versão=$VERSION"
+          test "$TAG" = "$VERSION" || { echo "A tag v$TAG não bate com __version__ $VERSION"; exit 1; }
+          grep -q "^## \[$VERSION\]" CHANGELOG.md || { echo "Falta a seção [$VERSION] no CHANGELOG.md"; exit 1; }
+
+      - name: Testes
+        run: |
+          pip install -e ".[dev]"
+          ruff check .
+          ruff format --check .
+          pytest
+
+      - name: Gerar o pacote
+        run: |
+          pip install build
+          python -m build
+
+      - name: Conferir a instalação do wheel
+        run: |
+          python -m venv /tmp/smoke
+          /tmp/smoke/bin/pip install dist/*.whl
+          /tmp/smoke/bin/trip-finder --version
+          TRIP_FINDER_CACHE_TTL=0 /tmp/smoke/bin/trip-finder search GRU LIS --depart 2027-03-10 --json --limit 1
+          test -x /tmp/smoke/bin/trip-finder-mcp
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Criar a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" {on=1; next}
+            on && /^## \[/ {exit}
+            on {print}
+          ' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" dist/* --title "trip-finder $VERSION" --notes-file notes.md

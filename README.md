@@ -17,6 +17,26 @@ A ferramenta só pesquisa. Ela não reserva, não compra e não envia alertas.
 
 É preciso ter Python 3.11 ou mais recente.
 
+### Para usar (versão publicada)
+
+Instale uma versão fixa a partir das [releases](https://github.com/GuilhermePX3/trip-finder/releases),
+com [pipx](https://pipx.pypa.io) ou [uv](https://docs.astral.sh/uv/). Cada um cria um
+ambiente isolado e põe os comandos no `PATH`:
+
+```bash
+# pipx
+pipx install "git+https://github.com/GuilhermePX3/trip-finder.git@v0.1.0"
+
+# ou uv
+uv tool install "git+https://github.com/GuilhermePX3/trip-finder.git@v0.1.0"
+```
+
+Para atualizar, rode o mesmo comando com a tag nova e `--force`. Cada release também traz o
+wheel (`.whl`) e o código-fonte (`.tar.gz`) prontos, para instalar sem git:
+`pipx install trip_finder-0.1.0-py3-none-any.whl`.
+
+### Para desenvolver
+
 ```bash
 git clone https://github.com/GuilhermePX3/trip-finder.git
 cd trip-finder
@@ -152,7 +172,8 @@ O comando `trip-finder-mcp` inicia um servidor MCP por stdio (SDK oficial `mcp`,
 | `compare_destinations` | O destino mais barato de uma lista, no mesmo intervalo. |
 
 Use o caminho completo do comando. Para ver o caminho, rode `which trip-finder-mcp`
-(Windows: `where trip-finder-mcp`) com o ambiente virtual ativo.
+(Windows: `where trip-finder-mcp`). Com pipx ou uv, o comando fica em `~/.local/bin/`; numa
+instalação de desenvolvimento, rode com o ambiente virtual ativo.
 
 O servidor pode iniciar em qualquer pasta. Por isso, passe a configuração por variáveis de
 ambiente na configuração do cliente, e não pelo `.env`.
@@ -217,6 +238,15 @@ real, use:
 ```bash
 DUFFEL_ACCESS_TOKEN=duffel_test_... python scripts/record_duffel_fixture.py GRU LIS 2027-03-10
 ```
+
+### Nova versão
+
+1. Mude `__version__` em `src/trip_finder/__init__.py` (o `pyproject.toml` lê dali).
+2. Acrescente a seção da versão no `CHANGELOG.md`, no formato `## [X.Y.Z] - AAAA-MM-DD`.
+3. Faça o commit na `main` e envie uma tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+
+O workflow `Release` confere se a tag bate com a versão e com o changelog, roda os testes,
+gera o wheel e o sdist, testa a instalação e cria a GitHub Release com os arquivos.
 
 ### Novo provedor
 
